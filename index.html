@@ -92,7 +92,25 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<style>html,body{overflow:hidden;overscroll-behavior:none;touch-action:none}</style>
+<style>html,body{overflow:hidden;overscroll-behavior:none;touch-action:none}#help{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#2a1f3d;color:#fff1d6;font:20px/1.5 system-ui,sans-serif;text-align:center}#help h1{margin:0;color:#ffcb3d;font-size:34px}#help p{margin:0;max-width:640px}#help button{font:inherit;font-weight:700;padding:10px 28px;border:0;border-radius:12px;background:#ffcb3d;color:#2a1f3d;cursor:pointer}</style>
+<script>
+// Says in plain words what to do when the browser has no 3D graphics, or loses them while playing.
+function showHelp(title, lines) {
+	if (document.getElementById('help')) return;
+	const box = document.createElement('div'); box.id = 'help';
+	const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
+	add('h1', title); lines.forEach(line => add('p', line));
+	add('button', 'Try again').onclick = () => location.reload();
+	document.body.append(box);
+}
+addEventListener('DOMContentLoaded', () => {
+	const steps = ['1. Close the browser completely and open it again. On a Mac press Cmd + Q. Closing only the window is not enough.', '2. Still not working? In the browser settings, under System, turn on graphics acceleration.'];
+	const test = document.createElement('canvas').getContext('webgl2');
+	if (!test) showHelp('Your browser has switched off 3D graphics', steps);
+	else { const end = test.getExtension('WEBGL_lose_context'); if (end) end.loseContext(); }
+	document.getElementById('canvas').addEventListener('webglcontextlost', () => showHelp('The picture was lost', ['The browser ran out of graphics memory. Close other tabs and press the button.', ...steps]));
+});
+</script>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -111,7 +129,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5136372,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5137876,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
