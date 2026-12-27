@@ -118,7 +118,7 @@ window.rr = rr; rr.ready = rr.probe(); rr.tell();
 document.getElementById('canvas').addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); rr.lost(); }, true);
 if (!rr.ready) { rr.box('This browser has 3D graphics switched off', ['The game starts by itself as soon as they are back. If nothing happens in two minutes:', ...rr.steps], true); rr.waitFor3D(); }
 else {
-	const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3895284,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}), missing = Engine.getMissingFeatures({threads: false});
+	const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3895828,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}), missing = Engine.getMissingFeatures({threads: false});
 	const failed = why => { console.error(why); rr.box('The game could not start', ['Please check your internet and try again.', String(why && why.message || why)], true); };
 	if (missing.length) failed(missing.join(', ')); else engine.startGame({onProgress: rr.loading}).catch(failed);
 }
