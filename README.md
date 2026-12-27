@@ -1,6 +1,6 @@
 # Rickshaw Rush
 
-A 3D driving game for the browser. Test version, needs a keyboard.
+A 3D driving game for the browser. Test version. Play with a keyboard, or with touch buttons on a phone held sideways.
 
 Play: https://nithinfgs.github.io/rickshaw-rush/
 

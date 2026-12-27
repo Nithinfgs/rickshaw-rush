@@ -92,23 +92,47 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<style>html,body{overflow:hidden;overscroll-behavior:none;touch-action:none}#help{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#2a1f3d;color:#fff1d6;font:20px/1.5 system-ui,sans-serif;text-align:center}#help h1{margin:0;color:#ffcb3d;font-size:34px}#help p{margin:0;max-width:640px}#help button{font:inherit;font-weight:700;padding:10px 28px;border:0;border-radius:12px;background:#ffcb3d;color:#2a1f3d;cursor:pointer}</style>
+<style>html,body{overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#help,#turn{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#2a1f3d;color:#fff1d6;font:20px/1.5 system-ui,sans-serif;text-align:center}#help h1,#turn b{margin:0;color:#ffcb3d;font-size:34px;line-height:1.2}#help p{margin:0;max-width:640px}#help button{font:inherit;font-weight:700;padding:10px 28px;border:0;border-radius:12px;background:#ffcb3d;color:#2a1f3d;cursor:pointer}#turn{display:none}@media(orientation:portrait) and (pointer:coarse){#turn{display:flex}}</style>
 <script>
-// Says in plain words what to do when the browser has no 3D graphics, or loses them while playing.
-function showHelp(title, lines) {
-	if (document.getElementById('help')) return;
-	const box = document.createElement('div'); box.id = 'help';
-	const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
-	add('h1', title); lines.forEach(line => add('p', line));
-	add('button', 'Try again').onclick = () => location.reload();
-	document.body.append(box);
-}
+// Helps the game run everywhere: guesses the graphics level, comes back after a lost picture, explains what to do.
+const rr = {
+	get(key) { try { return sessionStorage.getItem(key) || ''; } catch (e) { return rr[key] || ''; } },
+	set(key, value) { try { sessionStorage.setItem(key, value); } catch (e) { rr[key] = value; } return ''; },
+	probe() {
+		const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return false;
+		const info = gl.getExtension('WEBGL_debug_renderer_info'); rr.gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+		const end = gl.getExtension('WEBGL_lose_context'); if (end) end.loseContext(); return true;
+	},
+	phone() { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; },
+	guess() {
+		if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(rr.gpu)) return 'tiny';
+		if (rr.phone()) return 'low';
+		return navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 ? 'medium' : 'high';
+	},
+	// The level to go on with after the page reloaded itself.
+	back() { const level = rr.get('rrBack') ? rr.get('rrLevel') : ''; rr.set('rrBack', ''); return level; },
+	box(title, lines, button) {
+		document.getElementById('help')?.remove();
+		const box = document.createElement('div'); box.id = 'help';
+		const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
+		add('h1', title); lines.forEach(line => add('p', line));
+		if (button) add('button', 'Try again').onclick = () => location.reload();
+		document.body.append(box);
+	},
+	// Browsers often allow 3D again after a short time. Look every few seconds and start by itself.
+	waitFor3D() { const timer = setInterval(() => { if (rr.probe()) { clearInterval(timer); location.reload(); } }, 4000); },
+	lost() {
+		const times = Number(rr.get('rrLost') || 0) + 1; rr.set('rrLost', times); rr.set('rrBack', 'yes'); rr.set('rrQuality', times > 1 ? 'tiny' : 'low');
+		if (times < 4) { rr.box('One moment', ['The picture was lost. The game comes back by itself, with lighter graphics.']); setTimeout(() => location.reload(), 1500); }
+		else rr.box('The picture was lost', rr.steps, true);
+	},
+	steps: ['1. Close the browser completely and open it again. On a Mac press Cmd + Q. Closing only the window is not enough.', '2. Still not working? In the browser settings, under System, turn on graphics acceleration. Or try another browser, such as Edge, Firefox or Safari.'],
+};
+window.rr = rr; rr.ready = rr.probe();
 addEventListener('DOMContentLoaded', () => {
-	const steps = ['1. Close the browser completely and open it again. On a Mac press Cmd + Q. Closing only the window is not enough.', '2. Still not working? In the browser settings, under System, turn on graphics acceleration.'];
-	const test = document.createElement('canvas').getContext('webgl2');
-	if (!test) showHelp('Your browser has switched off 3D graphics', steps);
-	else { const end = test.getExtension('WEBGL_lose_context'); if (end) end.loseContext(); }
-	document.getElementById('canvas').addEventListener('webglcontextlost', () => showHelp('The picture was lost', ['The browser ran out of graphics memory. Close other tabs and press the button.', ...steps]));
+	const turn = document.createElement('div'); turn.id = 'turn'; turn.innerHTML = '<b>Please turn your phone</b>Rickshaw Rush is played sideways.'; document.body.append(turn);
+	if (!rr.ready) { rr.box('This browser has 3D graphics switched off', ['The game starts by itself as soon as they are back. If nothing happens in two minutes:', ...rr.steps], true); rr.waitFor3D(); }
+	document.getElementById('canvas').addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); rr.lost(); }, true);
 });
 </script>
 	</head>
@@ -129,7 +153,7 @@ addEventListener('DOMContentLoaded', () => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5137876,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5150084,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
